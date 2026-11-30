@@ -1,0 +1,21 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: /usr/bin/python3 -m unittest -v
+      - run: packaging/build-deb.sh
+      - name: Instala o .deb gerado
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends ./dist/headset-battery.deb
+          test "$(headset-battery version)" = "$(/usr/bin/python3 -m headset_battery version)"
+          systemctl --global is-enabled headset-battery.service
+          sudo apt-get remove -y -q headset-battery

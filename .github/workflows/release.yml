@@ -1,0 +1,19 @@
+# Publica um release quando uma tag vX.Y.Z é enviada.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: A tag confere com a versão do código?
+        run: test "v$(/usr/bin/python3 -m headset_battery version)" = "$GITHUB_REF_NAME"
+      - run: /usr/bin/python3 -m unittest
+      - run: packaging/build-deb.sh && cd dist && sha256sum headset-battery.deb > headset-battery.deb.sha256
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
